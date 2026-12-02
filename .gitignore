@@ -1,0 +1,18 @@
+# Office 임시/잠금 파일
+~$*
+*.tmp
+
+# Windows 시스템 파일
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# 에디터/로그
+.vscode/
+*.log
+
+# 민감 정보
+.env
+.env.*
+.claude/settings.local.json
