@@ -26,3 +26,8 @@ node_modules/
 *.mov
 *.mkv
 *.avi
+
+# 오디오 파일
+*.mp3
+*.m4a
+*.wav
