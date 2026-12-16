@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>노란 하늘의 눈물 — 드라마 소개서</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Malgun Gothic", "맑은 고딕", sans-serif;
+    color: #2a2118; word-break: keep-all;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .page {
+    width: 210mm; height: 297mm; overflow: hidden;
+    page-break-after: always; position: relative;
+  }
+  .page:last-child { page-break-after: auto; }
+  .serif { font-family: "HANBatang", "바탕", "Batang", serif; }
+
+  /* ---------- 표지 ---------- */
+  .cover {
+    background: radial-gradient(circle at 70% 22%, #fff6c2 0, #ffd84a 18%, #f2b705 42%, #b86b00 78%, #3b1d00 100%);
+    color: #fff;
+  }
+  .cover .sun {
+    position: absolute; top: 38mm; right: 30mm; width: 46mm; height: 46mm;
+    border-radius: 50%; background: #fffbe3; box-shadow: 0 0 60px 30px rgba(255,246,190,.75);
+  }
+  .cover .tear {
+    position: absolute; top: 92mm; right: 50mm; width: 9mm; height: 13mm;
+    background: rgba(255,255,255,.85); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  }
+  .cover .badge {
+    position: absolute; top: 22mm; left: 22mm;
+    border: 1.5px solid #fff; padding: 2mm 5mm; font-size: 10pt; letter-spacing: 3px;
+  }
+  .cover .titlebox { position: absolute; left: 22mm; bottom: 70mm; right: 22mm; }
+  .cover .tag { font-size: 15pt; letter-spacing: 2px; margin-bottom: 6mm; text-shadow: 0 2px 8px rgba(0,0,0,.4); }
+  .cover h1 {
+    font-size: 64pt; line-height: 1.05; font-weight: 900; letter-spacing: -2px;
+    text-shadow: 0 4px 20px rgba(60,20,0,.55);
+  }
+  .cover .meta { margin-top: 10mm; font-size: 12pt; opacity: .95; }
+  .cover .foot {
+    position: absolute; left: 22mm; right: 22mm; bottom: 20mm;
+    border-top: 1px solid rgba(255,255,255,.6); padding-top: 4mm;
+    display: flex; justify-content: space-between; font-size: 9.5pt; letter-spacing: 1px;
+  }
+
+  /* ---------- 내지 공통 ---------- */
+  .inner { background: #fffdf4; padding: 20mm 20mm 18mm; }
+  .inner .header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-bottom: 2px solid #2a2118; padding-bottom: 3mm; margin-bottom: 9mm;
+    font-size: 9pt; letter-spacing: 2px;
+  }
+  .inner .header b { font-size: 11pt; letter-spacing: 0; }
+  h2 {
+    font-size: 19pt; margin-bottom: 5mm; display: flex; align-items: center; gap: 3mm;
+  }
+  h2::before { content: ""; width: 4mm; height: 4mm; background: #f2b705; border-radius: 50%; }
+  section { margin-bottom: 10mm; }
+  .pnum { position: absolute; bottom: 10mm; right: 20mm; font-size: 9pt; color: #8a7a60; }
+
+  .logline {
+    background: #2a2118; color: #ffe27a; padding: 8mm 9mm; font-size: 13.5pt; line-height: 1.6;
+    margin-bottom: 10mm;
+  }
+  .logline small { display: block; color: #d9cba8; font-size: 9.5pt; margin-top: 3mm; font-family: "Malgun Gothic", sans-serif; }
+
+  .info { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+  .info div { background: #fff3c4; padding: 4mm; }
+  .info dt { font-size: 8.5pt; color: #8a6a10; letter-spacing: 1px; margin-bottom: 1.5mm; }
+  .info dd { font-size: 11pt; font-weight: 700; line-height: 1.4; }
+
+  .synopsis p { font-size: 10.5pt; line-height: 1.85; margin-bottom: 3mm; text-align: justify; }
+  .keywords { display: flex; flex-wrap: wrap; gap: 2mm; margin-top: 4mm; }
+  .keywords span { border: 1.3px solid #2a2118; border-radius: 20px; padding: 1mm 4mm; font-size: 9.5pt; }
+
+  .cast { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .card { border: 1.3px solid #2a2118; padding: 4.5mm 5mm; background: #fff; position: relative; }
+  .card.lead { grid-column: span 2; background: #fff3c4; }
+  .card .role { font-size: 8.5pt; color: #a06c00; letter-spacing: 1px; }
+  .card h3 { font-size: 14pt; margin: 1mm 0 2mm; }
+  .card p { font-size: 10.5pt; line-height: 1.75; }
+  .cast .card { padding: 8mm 7mm; min-height: 52mm; }
+  .cast .card h3 { font-size: 18pt; margin: 1.5mm 0 3mm; }
+  .cast .card.lead { min-height: 0; }
+  .card .secret {
+    position: absolute; top: 4mm; right: 5mm; font-size: 8pt; background: #2a2118; color: #ffe27a; padding: .6mm 2.5mm;
+  }
+
+  /* ---------- 1화 ---------- */
+  .scenes { position: relative; padding-left: 9mm; }
+  .scenes::before { content: ""; position: absolute; left: 2.3mm; top: 2mm; bottom: 2mm; width: 1.5px; background: #2a2118; }
+  .scene { position: relative; margin-bottom: 4mm; }
+  .scene::before {
+    content: ""; position: absolute; left: -8.4mm; top: 1.2mm; width: 3.5mm; height: 3.5mm;
+    border-radius: 50%; background: #f2b705; border: 1.5px solid #2a2118;
+  }
+  .scene .no { font-size: 8.5pt; font-weight: 700; color: #a06c00; letter-spacing: 1px; }
+  .scene h4 { font-size: 11.5pt; margin: .5mm 0 1mm; }
+  .scene p { font-size: 9.6pt; line-height: 1.6; }
+  .scene q { font-family: "HANBatang", "바탕", serif; color: #6b4a00; }
+  .scene.ending::before { background: #2a2118; }
+
+  .quotes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; margin-bottom: 9mm; }
+  .quotes blockquote {
+    background: #2a2118; color: #fff; padding: 5mm; font-size: 10pt; line-height: 1.55;
+  }
+  .quotes blockquote cite { display: block; color: #ffe27a; font-style: normal; font-size: 8.5pt; margin-top: 2.5mm; }
+
+  .next { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+  .next li { list-style: none; border-left: 3px solid #f2b705; background: #fff; padding: 3mm 4mm; font-size: 9.6pt; line-height: 1.55; }
+
+  .note { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1.3px solid #2a2118; }
+  .note div { padding: 4.5mm 5mm; font-size: 9.6pt; line-height: 1.6; }
+  .note div:first-child { border-right: 1.3px solid #2a2118; }
+  .note b { display: block; font-size: 8.5pt; letter-spacing: 1px; color: #a06c00; margin-bottom: 1mm; }
+  .closing { margin-top: 6mm; text-align: center; font-size: 9.5pt; color: #6b5a40; }
+</style>
+</head>
+<body>
+
+<!-- 1. 표지 -->
+<div class="page cover">
+  <div class="sun"></div>
+  <div class="tear"></div>
+  <div class="badge">DRAMA INTRODUCTION</div>
+  <div class="titlebox">
+    <div class="tag">독감보다 지독한 운명</div>
+    <h1 class="serif">노란 하늘의<br>눈물</h1>
+    <div class="meta">16부작 일일드라마 &nbsp;|&nbsp; 한국형 막장 가족극 &nbsp;|&nbsp; 원작 「독감 걸린 날의 일기」</div>
+  </div>
+  <div class="foot">
+    <span>출생의 비밀 · 재벌가 · 상속 싸움 · 배신</span>
+    <span>기획 소개서</span>
+  </div>
+</div>
+
+<!-- 2. 작품 소개 · 인물 -->
+<div class="page inner">
+  <div class="header"><b>노란 하늘의 눈물</b><span>ABOUT THE DRAMA</span></div>
+
+  <div class="logline serif">
+    “39.2도의 독감에도 출근한 평범한 직장인.<br>
+    그날 노랗게 물든 하늘은, 20년 전 사라진 재벌가 손녀의 운명을 깨웠다.”
+    <small>LOGLINE</small>
+  </div>
+
+  <section>
+    <dl class="info">
+      <div><dt>장르</dt><dd>한국형 막장<br>일일드라마</dd></div>
+      <div><dt>편성</dt><dd>총 16부작<br>일일 연속극</dd></div>
+      <div><dt>원작</dt><dd>독감 걸린 날의<br>일기</dd></div>
+      <div><dt>톤</dt><dd>진지한 연출 ×<br>생활 코미디</dd></div>
+    </dl>
+  </section>
+
+  <section class="synopsis">
+    <h2>기획 의도 &amp; 줄거리</h2>
+    <p>독감에 걸려도 출근해야 하는 하루. 누구나 겪어 봤을 지독하게 평범한 날을, 한국 일일드라마의 모든 공식으로 부풀려 본다면? 「노란 하늘의 눈물」은 <b>현실의 사소한 고생</b>을 <b>출생의 비밀과 재벌가 상속 전쟁</b>으로 바꿔 놓는 패러디 막장극이다.</p>
+    <p>고열에 시달리며 출근한 ‘나’는 첫 손님으로 찾아온 태양그룹 회장 사모님과 마주친다. 사모님은 ‘나’의 손목에 있는 초승달 모양 점을 보고 찻잔을 떨어뜨린 채 사라지고, 동네 병원 의사는 ‘나’의 RH- AB형 혈액형을 듣고 20년 전 실종된 태양그룹 손녀를 떠올린다. 그리고 그날 밤, 원룸 앞에 멈춰 선 검은 세단 안에는…</p>
+    <div class="keywords"><span>#출생의비밀</span><span>#재벌가</span><span>#상속싸움</span><span>#배신</span><span>#노란손수건</span><span>#초승달점</span><span>#그래도출근</span></div>
+  </section>
+
+  <section>
+    <h2>작가의 말</h2>
+    <div class="note">
+      <div><b>현실</b>독감 걸려서 출근하고, 주사 맞고, 뻗음.</div>
+      <div><b>드라마</b>출생의 비밀, 재벌가 상속 싸움, 의사의 배신까지 터짐.</div>
+    </div>
+    <p class="closing">진짜로 하늘이 계속 노랗게 보이면 꼭 병원에 다시 가 보세요. 푹 쉬고 빨리 나으세요!</p>
+  </section>
+  <div class="pnum">02</div>
+</div>
+
+<!-- 3. 등장인물 -->
+<div class="page inner">
+  <div class="header"><b>노란 하늘의 눈물</b><span>CHARACTERS</span></div>
+  <section>
+    <h2>등장인물</h2>
+    <div class="cast">
+      <div class="card lead">
+        <div class="role">주인공</div>
+        <h3>나</h3>
+        <p>39.2도 독감에도 출근하는 성실한 직장인. 고아원 앞에서 노란 손수건을 받은 흐릿한 기억과 손목의 초승달 모양 점을 지녔다. 오늘 하루, 자신이 태양그룹의 숨겨진 손녀일지도 모른다는 사실을 알게 된다. 그래도 내일은 출근해야 한다.</p>
+      </div>
+      <div class="card">
+        <div class="role">태양그룹 회장 부인</div>
+        <h3>사모님</h3>
+        <p>첫 손님으로 등장해 주인공의 점을 보고 충격에 빠진다. 20년간 노란 손수건을 간직해 왔다.</p>
+      </div>
+      <div class="card">
+        <span class="secret">정체 수상</span>
+        <div class="role">동네 병원</div>
+        <h3>의사</h3>
+        <p>주인공의 혈액형에 묘하게 반응한다. 상속 문제를 입에 올리는 그의 진짜 목적은?</p>
+      </div>
+      <div class="card">
+        <span class="secret">비밀 보유</span>
+        <div class="role">팀장 조카</div>
+        <h3>동료 B</h3>
+        <p>질투의 화신. 20년 전 사건에 대해 무언가 알고 있는 듯하다.</p>
+      </div>
+      <div class="card">
+        <div class="role">착한 동기</div>
+        <h3>동료 A · 간호사</h3>
+        <p>진심으로 걱정해 주는 동료 A, 그리고 분위기와 상관없이 주사만 놓는 간호사.</p>
+      </div>
+    </div>
+  </section>
+  <div class="pnum">03</div>
+</div>
+
+<!-- 4. 1화 미리보기 -->
+<div class="page inner">
+  <div class="header"><b>노란 하늘의 눈물</b><span>EPISODE 01 PREVIEW</span></div>
+
+  <section>
+    <h2>제1화 — 그날, 하늘이 노랬다</h2>
+    <div class="scenes">
+      <div class="scene"><div class="no">S#1 · 새벽 6시, 원룸</div><h4>39.2도의 아침</h4>
+        <p>식은땀에 젖어 일어난 ‘나’. <q>쉴 수 없어… 오늘 빠지면 그 사람이 내 자리를 차지할 거야…!</q> 창밖은 맑은데 천둥이 친다.</p></div>
+      <div class="scene"><div class="no">S#2 · 출근길</div><h4>노란 하늘과 흑백 회상</h4>
+        <p>온통 노랗게 보이는 하늘. 비 오는 고아원 앞, 노란 손수건을 쥐여 준 의문의 여인이 떠오른다.</p></div>
+      <div class="scene"><div class="no">S#3 · 직장, 오전 10시</div><h4>깨진 찻잔</h4>
+        <p>선글라스를 벗은 첫 손님이 ‘나’의 초승달 점을 보고 얼어붙는다. 쨍그랑— 슬로모션 3회 반복.</p></div>
+      <div class="scene"><div class="no">S#4 · 탕비실, 오후</div><h4>동료 B의 혼잣말</h4>
+        <p>그 손님은 태양그룹 회장 사모님. <q>설마… 그 아이가 살아 있었을 리 없어…</q> 동료 B 얼굴 3단 줌인.</p></div>
+      <div class="scene"><div class="no">S#5 · 동네 병원, 저녁 7시</div><h4>RH- AB형</h4>
+        <p>의사가 20년 전 실종된 태양그룹 손녀를 언급하는 순간, 간호사 등장. <q>엉덩이 대세요.</q></p></div>
+      <div class="scene ending"><div class="no">S#6 · 원룸 앞, 밤 9시</div><h4>검은 세단의 정체</h4>
+        <p>노란 손수건을 쥐고 오열하는 사모님. 운전석의 남자가 상속 문제를 경고하는데, 그는 바로 아까 그 의사! 쾅! 쾅! 쾅!</p></div>
+    </div>
+  </section>
+
+  <div class="quotes">
+    <blockquote class="serif">“하늘이… 왜 노랗지…?”<cite>— 나, S#2</cite></blockquote>
+    <blockquote class="serif">“하늘이 노랗게 보이는 날… 네 진짜 엄마를 찾게 될 거다…”<cite>— 의문의 여인</cite></blockquote>
+    <blockquote class="serif">“회장님께는 아직 알리지 마십시오.”<cite>— 운전석의 남자</cite></blockquote>
+  </div>
+
+  <section>
+    <h2>다음 회 예고</h2>
+    <ul class="next">
+      <li>“그 노란 하늘은… 황달이었어요.” — 동네 내과 원장의 충격 진단</li>
+      <li>동료 B, 김치 싸대기 장전 완료</li>
+      <li>사모님의 돈 봉투: “이 돈 받고 우리 아들 앞에서 사라져!” (근데 아들이 누구?)</li>
+      <li>주인공: “내일… 출근해야 하는데…”</li>
+    </ul>
+  </section>
+
+  <div class="pnum">04</div>
+</div>
+
+</body>
+</html>

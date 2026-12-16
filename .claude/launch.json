@@ -1,0 +1,41 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "weather-app",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const h=require('http'),f=require('fs');h.createServer((q,s)=>f.readFile('날씨-앱/index.html',(e,d)=>{s.writeHead(e?404:200,{'Content-Type':'text/html; charset=utf-8'});s.end(e?'not found':d)})).listen(5178)"
+      ],
+      "port": 5178
+    },
+    {
+      "name": "weather-live",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const h=require('http'),f=require('fs'),p=require('path');const R=p.join(process.cwd(),'날씨-앱');const T={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8'};h.createServer((q,s)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u==='/')u='/index.html';const fp=p.join(R,p.normalize(u));if(!fp.startsWith(R)||p.basename(fp).startsWith('.')){s.writeHead(403);return s.end()}f.readFile(fp,(e,d)=>{s.writeHead(e?404:200,{'Content-Type':T[p.extname(fp)]||'application/octet-stream'});s.end(e?'not found':d)})}).listen(5179)"
+      ],
+      "port": 5179
+    },
+    {
+      "name": "clay-app",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const h=require('http'),f=require('fs');h.createServer((q,s)=>f.readFile('클레이-3D-변환기/index.html',(e,d)=>{s.writeHead(e?404:200,{'Content-Type':'text/html; charset=utf-8'});s.end(e?'not found':d)})).listen(5180)"
+      ],
+      "port": 5180
+    },
+    {
+      "name": "clay-server",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "require('./클레이-3D-변환기/server.js').listen(5181,()=>console.log('clay-server on 5181'))"
+      ],
+      "port": 5181
+    }
+  ]
+}

@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>고구마 맛탕 레시피</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+      background: #f5f5f7;
+      color: #1d1d1f;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main { max-width: 880px; margin: 0 auto; padding: 96px 24px 120px; }
+
+    /* 히어로 */
+    .hero { text-align: center; margin-bottom: 64px; }
+    .eyebrow { font-size: 17px; font-weight: 600; color: #bf4800; margin-bottom: 8px; }
+    h1 {
+      font-size: clamp(40px, 7vw, 72px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+    }
+    .lead {
+      font-size: clamp(19px, 2.4vw, 24px);
+      color: #6e6e73;
+      line-height: 1.4;
+      margin: 20px auto 0;
+      max-width: 600px;
+    }
+
+    /* 요약 정보 */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat {
+      background: #fff;
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+    }
+    .stat .label { font-size: 14px; color: #6e6e73; }
+    .stat .value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+
+    /* 카드 섹션 */
+    section {
+      background: #fff;
+      border-radius: 28px;
+      padding: 40px;
+      margin-top: 24px;
+    }
+    h2 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-bottom: 24px;
+    }
+    h3 { font-size: 19px; font-weight: 600; margin: 28px 0 12px; }
+
+    .tools { font-size: 17px; color: #6e6e73; margin-top: 8px; text-align: center; }
+
+    /* 재료 목록 */
+    .ingredients { list-style: none; }
+    .ingredients li {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0;
+      border-bottom: 1px solid #e8e8ed;
+      font-size: 17px;
+    }
+    .ingredients li:last-child { border-bottom: none; }
+    .ingredients .amount { color: #6e6e73; text-align: right; }
+
+    /* 단계 */
+    .steps { list-style: none; counter-reset: step; }
+    .steps li {
+      counter-increment: step;
+      position: relative;
+      padding: 0 0 24px 56px;
+      font-size: 17px;
+    }
+    .steps li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0; top: -2px;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: #1d1d1f;
+      color: #fff;
+      font-weight: 600;
+      font-size: 15px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .steps li:last-child { padding-bottom: 0; }
+    .steps .sub { display: block; color: #6e6e73; font-size: 15px; margin-top: 4px; }
+    .steps.quick li::before { background: #0071e3; }
+
+    /* 팁 / 주의 */
+    .note {
+      border-radius: 18px;
+      padding: 20px 24px;
+      margin-top: 16px;
+      font-size: 16px;
+    }
+    .note.tip { background: #f0f6ff; }
+    .note.warn { background: #fff4ec; }
+    .note strong { display: block; margin-bottom: 4px; }
+    .warn-list { list-style: none; }
+    .warn-list li { padding: 6px 0; font-size: 17px; }
+
+    /* 장보기 */
+    .shopping { display: grid; gap: 12px; }
+    .shopping div { font-size: 17px; }
+    .shopping span { display: inline-block; min-width: 72px; font-weight: 600; }
+
+    footer { text-align: center; margin-top: 48px; }
+    .back { color: #0066cc; text-decoration: none; font-size: 17px; }
+    .back:hover { text-decoration: underline; }
+
+    @media (max-width: 600px) {
+      section { padding: 28px 22px; border-radius: 22px; }
+      h2 { font-size: 26px; }
+    }
+
+    /* ===== 스토리 보기 버튼 ===== */
+    .story-open {
+      margin-top: 28px;
+      display: inline-flex; align-items: center; gap: 12px;
+      background: #1d1d1f; color: #fff;
+      border: none; border-radius: 980px;
+      padding: 8px 22px 8px 8px;
+      font: inherit; font-size: 17px; cursor: pointer;
+    }
+    .story-open .ring {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: conic-gradient(#feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5, #feda75);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .story-open .ring span {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: #1d1d1f; border: 2px solid #1d1d1f;
+      display: flex; align-items: center; justify-content: center; font-size: 18px;
+    }
+
+    /* ===== 스토리 뷰어 ===== */
+    .story {
+      position: fixed; inset: 0; z-index: 100;
+      background: #000;
+      display: none; align-items: center; justify-content: center;
+      user-select: none; -webkit-user-select: none;
+    }
+    .story.open { display: flex; }
+
+    .frame {
+      position: relative;
+      width: min(100vw, calc(100vh * 9 / 16));
+      height: min(100vh, calc(100vw * 16 / 9));
+      max-height: 100vh;
+      border-radius: 12px; overflow: hidden;
+      color: #fff;
+      transition: background 0.4s;
+      container-type: size;
+    }
+    @media (max-width: 600px) { .frame { border-radius: 0; width: 100vw; height: 100dvh; } }
+
+    .bars {
+      position: absolute; top: 10px; left: 10px; right: 10px;
+      display: flex; gap: 4px; z-index: 3;
+    }
+    .bar { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.35); overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 0; background: #fff; }
+    .bar.done i { width: 100%; }
+
+    .top {
+      position: absolute; top: 24px; left: 14px; right: 10px;
+      display: flex; align-items: center; gap: 10px; z-index: 3;
+      font-size: 14px;
+    }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: conic-gradient(#feda75, #fa7e1e, #d62976, #962fbf, #feda75);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .avatar span {
+      width: 28px; height: 28px; border-radius: 50%; background: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 15px;
+    }
+    .top .name { font-weight: 600; white-space: nowrap; }
+    .top .when { opacity: 0.7; }
+    .top .spacer { flex: 1; }
+    .icon-btn {
+      background: none; border: none; color: #fff;
+      font-size: 22px; width: 36px; height: 36px; cursor: pointer;
+    }
+
+    .content {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: max(56px, 13cqh) 7cqw max(56px, 14cqh);
+    }
+    .s-step { font-size: clamp(11px, 2.4cqh, 15px); font-weight: 600; opacity: 0.85; letter-spacing: 0.02em; }
+    .s-emoji { font-size: clamp(28px, 10cqh, 72px); line-height: 1; margin: 2.5cqh 0 3cqh; }
+    .s-title { font-size: clamp(14px, 5cqh, 34px); font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
+    .s-title strong {
+      background: rgba(255,255,255,0.25); padding: 0 6px; border-radius: 6px;
+    }
+    .s-sub { margin-top: 2.2cqh; font-size: clamp(11px, 2.7cqh, 17px); opacity: 0.9; line-height: 1.5; }
+    .s-tip {
+      margin-top: 3cqh; padding: 2cqh 16px; border-radius: 16px;
+      background: rgba(0,0,0,0.22); backdrop-filter: blur(8px);
+      font-size: clamp(11px, 2.4cqh, 15px); line-height: 1.5;
+    }
+    .s-list { margin-top: 2.5cqh; list-style: none; font-size: clamp(11px, 2.6cqh, 17px); }
+    .s-list li { padding: 0.9cqh 0; border-bottom: 1px solid rgba(255,255,255,0.2); display: flex; justify-content: space-between; gap: 12px; }
+    .s-list li span:last-child { opacity: 0.8; text-align: right; }
+
+    .sticker {
+      align-self: flex-start;
+      margin-top: 24px;
+      background: #fff; color: #1d1d1f;
+      border: none; border-radius: 14px;
+      padding: 1.8cqh 18px; font: inherit; font-size: clamp(12px, 2.7cqh, 17px); font-weight: 700; margin-top: 3cqh;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+      cursor: pointer; position: relative; z-index: 4;
+    }
+    .sticker.running { background: #1d1d1f; color: #fff; }
+
+    .tap { position: absolute; top: 70px; bottom: 80px; z-index: 2; }
+    .tap.prev { left: 0; width: 35%; }
+    .tap.next { right: 0; width: 65%; }
+
+    .bottom {
+      position: absolute; bottom: 18px; left: 16px; right: 16px; z-index: 3;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 14px; opacity: 0.85;
+    }
+    .pill {
+      border: 1px solid rgba(255,255,255,0.6); border-radius: 980px;
+      padding: 8px 16px; background: none; color: #fff; font: inherit; cursor: pointer;
+    }
+
+    /* 데스크톱 좌우 화살표 */
+    .nav {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      width: 40px; height: 40px; border-radius: 50%; border: none;
+      background: rgba(255,255,255,0.85); color: #1d1d1f; font-size: 20px; cursor: pointer;
+    }
+    .nav.l { left: calc(50% - min(50vw, 100vh * 9 / 32) - 56px); }
+    .nav.r { right: calc(50% - min(50vw, 100vh * 9 / 32) - 56px); }
+    @media (max-width: 800px) { .nav { display: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">오늘의 디저트 · 2~3인분</p>
+      <h1>고구마 맛탕.</h1>
+      <p class="lead">저녁 백반 뒤에 곁들이는 겨울 간식. 겉은 바삭, 속은 포근하게.</p>
+      <button class="story-open" id="storyOpen">
+        <span class="ring"><span>🍠</span></span>
+        스토리로 단계별 보기
+      </button>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><div class="label">조리 시간</div><div class="value">약 30분</div></div>
+      <div class="stat"><div class="label">난이도</div><div class="value">쉬움</div></div>
+      <div class="stat"><div class="label">분량</div><div class="value">2~3인분</div></div>
+    </div>
+    <p class="tools">준비 도구 · 팬(또는 냄비), 키친타월, 실리콘 주걱</p>
+
+    <section>
+      <h2>한눈에 보는 순서</h2>
+      <ol class="steps quick">
+        <li>고구마를 썰어 찬물에 담가 전분을 뺀다.</li>
+        <li>물기를 완전히 닦아낸다.</li>
+        <li>기름에 고구마를 노릇하게 튀기듯 굽는다.</li>
+        <li>시럽을 만들어 고구마에 버무린다.</li>
+        <li>서로 붙지 않게 펼쳐 식힌다.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>재료</h2>
+      <ul class="ingredients">
+        <li><span>고구마</span><span class="amount">2개 (중간 크기, 약 400g)</span></li>
+        <li><span>식용유</span><span class="amount">5~6큰술 (팬에 1cm 정도)</span></li>
+        <li><span>검은깨 또는 통깨</span><span class="amount">1/2큰술</span></li>
+      </ul>
+      <h3>시럽</h3>
+      <ul class="ingredients">
+        <li><span>설탕</span><span class="amount">3큰술</span></li>
+        <li><span>올리고당(또는 물엿)</span><span class="amount">2큰술</span></li>
+        <li><span>식용유</span><span class="amount">1큰술</span></li>
+        <li><span>꿀</span><span class="amount">1/2큰술 (선택)</span></li>
+        <li><span>소금</span><span class="amount">한 꼬집</span></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>만드는 법</h2>
+      <ol class="steps">
+        <li>고구마는 깨끗이 씻어 껍질째(또는 껍질을 벗겨) <strong>한입 크기로 돌려 깎듯이</strong> 썬다.</li>
+        <li>찬물에 <strong>10분</strong> 정도 담가 전분을 뺀 뒤, 키친타월로 물기를 <strong>완전히</strong> 닦는다.</li>
+        <li>팬에 식용유를 두르고 고구마를 넣어 <strong>중약불</strong>에서 굴려가며 10~12분 익힌다.
+          <span class="sub">젓가락이 쑥 들어가고 겉이 노릇해지면 건져서 기름을 뺀다.</span></li>
+        <li>팬의 기름을 따라내고 키친타월로 한 번 닦는다.</li>
+        <li>팬에 시럽용 식용유 1큰술, 설탕, 올리고당, 소금을 넣고 <strong>약불</strong>에서 <strong>젓지 말고</strong> 녹인다.</li>
+        <li>가장자리부터 연한 갈색으로 보글보글 끓어오르면 꿀을 넣고 불을 끈다.</li>
+        <li>튀긴 고구마를 넣고 재빨리 버무린다.</li>
+        <li>종이 포일 위에 서로 닿지 않게 펼쳐 식히고, 깨를 뿌려 완성한다.</li>
+      </ol>
+
+      <div class="note tip">
+        <strong>💡 팁</strong>
+        시럽을 끓일 때 주걱으로 저으면 설탕이 다시 굳어 하얗게 결정이 생긴다. 팬만 살짝 기울여 녹인다.
+      </div>
+      <div class="note tip">
+        <strong>💡 팁</strong>
+        버무린 뒤 바로 찬물에 한 번 담갔다 빼면 겉이 바삭한 유리막처럼 굳는다. 대신 너무 오래 담그면 안 된다.
+      </div>
+    </section>
+
+    <section>
+      <h2>주의</h2>
+      <div class="note warn">
+        <ul class="warn-list">
+          <li>⚠️ 설탕 시럽은 <strong style="display:inline">아주 뜨겁다</strong> (150℃ 이상). 손으로 맛보거나 만지지 않는다.</li>
+          <li>⚠️ 고구마에 물기가 남아 있으면 기름이 튄다. 물기를 꼭 닦은 뒤 넣는다.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>장보기 목록</h2>
+      <div class="shopping">
+        <div><span>채소</span> 고구마 2개</div>
+        <div><span>양념</span> 설탕, 올리고당(또는 물엿), 식용유, 소금, 꿀(선택), 검은깨 또는 통깨</div>
+        <div><span>곁들임</span> 우유 또는 따뜻한 보리차</div>
+      </div>
+    </section>
+
+    <footer>
+      <a class="back" href="index.html">‹ 첫 페이지로</a>
+    </footer>
+  </main>
+
+  <!-- ===== 스토리 뷰어 ===== -->
+  <div class="story" id="story" aria-hidden="true">
+    <button class="nav l" id="navPrev" aria-label="이전">‹</button>
+    <div class="frame" id="frame">
+      <div class="bars" id="bars"></div>
+      <div class="top">
+        <div class="avatar"><span>🍠</span></div>
+        <span class="name">고구마 맛탕</span>
+        <span class="when" id="when"></span>
+        <span class="spacer"></span>
+        <button class="icon-btn" id="close" aria-label="닫기">✕</button>
+      </div>
+      <div class="content" id="content"></div>
+      <div class="tap prev" id="tapPrev"></div>
+      <div class="tap next" id="tapNext"></div>
+      <div class="bottom">
+        <span>탭하거나 ← → 키로 넘기기</span>
+        <button class="pill" id="restart">처음부터</button>
+      </div>
+    </div>
+    <button class="nav r" id="navNext" aria-label="다음">›</button>
+  </div>
+
+  <script>
+    const slides = [
+      { bg: 'linear-gradient(160deg,#f7971e,#d6336c)', label: '오늘의 디저트', emoji: '🍠',
+        title: '고구마 맛탕', sub: '약 30분 · 쉬움 · 2~3인분<br>저녁 백반 뒤에 곁들이는 겨울 간식.' },
+      { bg: 'linear-gradient(160deg,#5f2c82,#a83279)', label: '재료', emoji: '🧺', title: '준비할 재료',
+        list: [['고구마','2개 (약 400g)'],['식용유','5~6큰술'],['깨','1/2큰술'],
+               ['설탕','3큰술'],['올리고당','2큰술'],['시럽용 식용유','1큰술'],['꿀','1/2큰술 (선택)'],['소금','한 꼬집']] },
+      { bg: 'linear-gradient(160deg,#f2994a,#eb5757)', emoji: '🔪',
+        title: '고구마를 <strong>한입 크기로 돌려 깎듯이</strong> 썬다.', sub: '껍질째 써도, 벗겨도 좋아요.' },
+      { bg: 'linear-gradient(160deg,#2193b0,#6dd5ed)', emoji: '💧',
+        title: '찬물에 <strong>10분</strong> 담가 전분을 뺀다.', sub: '그 다음 키친타월로 물기를 <b>완전히</b> 닦아요.',
+        timer: 10 },
+      { bg: 'linear-gradient(160deg,#f7b733,#fc4a1a)', emoji: '🍳',
+        title: '<strong>중약불</strong>에서 굴려가며 10~12분 익힌다.', sub: '젓가락이 쑥 들어가고 겉이 노릇해지면 건져서 기름을 빼요.',
+        timer: 11 },
+      { bg: 'linear-gradient(160deg,#606c88,#3f4c6b)', emoji: '🧻',
+        title: '팬의 기름을 따라내고 키친타월로 한 번 닦는다.' },
+      { bg: 'linear-gradient(160deg,#c79081,#dfa579)', emoji: '🍯',
+        title: '시럽 재료를 넣고 <strong>약불</strong>에서 <strong>젓지 말고</strong> 녹인다.',
+        sub: '식용유 1큰술 + 설탕 + 올리고당 + 소금',
+        tip: '💡 주걱으로 저으면 설탕이 다시 굳어 하얗게 결정이 생겨요. 팬만 살짝 기울여 녹이세요.' },
+      { bg: 'linear-gradient(160deg,#b06ab3,#4568dc)', emoji: '🫧',
+        title: '연한 갈색으로 보글보글 끓으면 꿀을 넣고 불을 끈다.',
+        tip: '⚠️ 시럽은 150℃ 이상으로 아주 뜨거워요. 맛보거나 만지지 마세요.' },
+      { bg: 'linear-gradient(160deg,#e65c00,#f9d423)', emoji: '🥄',
+        title: '튀긴 고구마를 넣고 <strong>재빨리</strong> 버무린다.',
+        tip: '💡 버무린 뒤 찬물에 한 번 담갔다 빼면 겉이 유리막처럼 바삭해져요. 너무 오래 담그지는 마세요.' },
+      { bg: 'linear-gradient(160deg,#11998e,#38ef7d)', emoji: '✨',
+        title: '서로 닿지 않게 펼쳐 식히고, 깨를 뿌려 완성!', sub: '우유나 따뜻한 보리차와 함께 드세요.' },
+    ];
+
+    // 조리 단계에만 "N단계" 라벨 붙이기
+    let n = 0;
+    slides.forEach(s => { if (!s.label) s.label = `${++n}단계 / 8`; });
+
+    const $ = id => document.getElementById(id);
+    const story = $('story'), frame = $('frame'), content = $('content'), bars = $('bars');
+    let idx = 0, timerId = null, timerEnd = 0;
+
+    bars.innerHTML = slides.map(() => '<div class="bar"><i></i></div>').join('');
+
+    function fmt(sec) {
+      const m = Math.floor(sec / 60), s = sec % 60;
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function render() {
+      const s = slides[idx];
+      frame.style.background = s.bg;
+      [...bars.children].forEach((b, i) => b.classList.toggle('done', i <= idx));
+      $('when').textContent = `${idx + 1}/${slides.length}`;
+
+      let html = `<div class="s-step">${s.label}</div><div class="s-emoji">${s.emoji}</div>
+                  <div class="s-title">${s.title}</div>`;
+      if (s.sub) html += `<div class="s-sub">${s.sub}</div>`;
+      if (s.list) html += `<ul class="s-list">${s.list.map(([a, b]) => `<li><span>${a}</span><span>${b}</span></li>`).join('')}</ul>`;
+      if (s.tip) html += `<div class="s-tip">${s.tip}</div>`;
+      if (s.timer) html += `<button class="sticker" id="timerBtn">⏱ ${s.timer}분 타이머 시작</button>`;
+      content.innerHTML = html;
+
+      if (s.timer) {
+        const btn = $('timerBtn');
+        if (timerId && timerEnd) paintTimer(btn);
+        btn.onclick = e => { e.stopPropagation(); toggleTimer(s.timer, btn); };
+      }
+    }
+
+    function paintTimer(btn) {
+      const left = Math.max(0, Math.round((timerEnd - Date.now()) / 1000));
+      btn.classList.add('running');
+      btn.textContent = left > 0 ? `⏱ ${fmt(left)} 남음 · 탭해서 멈춤` : '⏰ 시간 끝!';
+    }
+
+    function toggleTimer(min, btn) {
+      if (timerId) { clearInterval(timerId); timerId = null; timerEnd = 0; render(); return; }
+      timerEnd = Date.now() + min * 60 * 1000;
+      timerId = setInterval(() => {
+        const b = $('timerBtn');
+        if (b) paintTimer(b);
+        if (Date.now() >= timerEnd) {
+          clearInterval(timerId); timerId = null;
+          try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
+          alert('⏰ 타이머가 끝났어요!');
+          timerEnd = 0; render();
+        }
+      }, 500);
+      paintTimer(btn);
+    }
+
+    function go(d) {
+      const next = idx + d;
+      if (next < 0) return;
+      if (next >= slides.length) return close();
+      idx = next; render();
+    }
+    function open() { idx = 0; story.classList.add('open'); story.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; render(); }
+    function close() { story.classList.remove('open'); story.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; }
+
+    $('storyOpen').onclick = open;
+    $('close').onclick = close;
+    $('tapPrev').onclick = () => go(-1);
+    $('tapNext').onclick = () => go(1);
+    $('navPrev').onclick = () => go(-1);
+    $('navNext').onclick = () => go(1);
+    $('restart').onclick = () => { idx = 0; render(); };
+
+    document.addEventListener('keydown', e => {
+      if (!story.classList.contains('open')) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') go(-1);
+      if (e.key === 'Escape') close();
+    });
+
+    // 스와이프: 좌우로 넘기기, 아래로 닫기
+    let sx = 0, sy = 0;
+    frame.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    frame.addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (dy > 90 && Math.abs(dy) > Math.abs(dx)) close();
+      else if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+    });
+  </script>
+</body>
+</html>

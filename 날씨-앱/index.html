@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>오늘 날씨</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <!-- .env 에서 생성: node make-config.js -->
+  <script src="config.js"></script>
+  <style>
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .fade-up { animation: fadeUp .35s ease-out both; }
+    @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    .floaty { animation: floaty 4s ease-in-out infinite; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { scrollbar-width: none; }
+    body { font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-100">
+  <div id="root"></div>
+  <script type="text/babel">
+    // ========================================
+    // React Hooks
+    // ========================================
+    const { useState, useEffect, useMemo, useCallback, useContext, createContext } = React;
+
+    // ========================================
+    // 📦 도시 목록 · 날씨 상태 정의
+    // ========================================
+    const CITIES = [
+      { id: 'seoul', name: '서울', region: '서울특별시', lat: 37.5665, lon: 126.9780 },
+      { id: 'busan', name: '부산', region: '부산광역시', lat: 35.1796, lon: 129.0756 },
+      { id: 'incheon', name: '인천', region: '인천광역시', lat: 37.4563, lon: 126.7052 },
+      { id: 'daegu', name: '대구', region: '대구광역시', lat: 35.8714, lon: 128.6014 },
+      { id: 'gwangju', name: '광주', region: '광주광역시', lat: 35.1595, lon: 126.8526 },
+      { id: 'daejeon', name: '대전', region: '대전광역시', lat: 36.3504, lon: 127.3845 },
+      { id: 'gangneung', name: '강릉', region: '강원특별자치도', lat: 37.7519, lon: 128.8761 },
+      { id: 'jeju', name: '제주', region: '제주특별자치도', lat: 33.4996, lon: 126.5312 },
+      { id: 'chuncheon', name: '춘천', region: '강원특별자치도', lat: 37.8813, lon: 127.7298 },
+      { id: 'jeonju', name: '전주', region: '전북특별자치도', lat: 35.8242, lon: 127.1480 },
+    ];
+
+    const CONDITIONS = {
+      clear:  { label: '맑음',      day: '☀️', night: '🌙', bg: 'from-sky-400 to-blue-600',      nightBg: 'from-indigo-900 to-slate-900' },
+      partly: { label: '구름 조금', day: '🌤️', night: '☁️', bg: 'from-sky-400 to-indigo-500',    nightBg: 'from-slate-800 to-indigo-950' },
+      cloudy: { label: '흐림',      day: '☁️', night: '☁️', bg: 'from-slate-400 to-slate-600',   nightBg: 'from-slate-700 to-slate-900' },
+      rain:   { label: '비',        day: '🌧️', night: '🌧️', bg: 'from-slate-500 to-blue-800',    nightBg: 'from-slate-800 to-blue-950' },
+      snow:   { label: '눈',        day: '🌨️', night: '🌨️', bg: 'from-slate-300 to-sky-600',     nightBg: 'from-slate-700 to-sky-950' },
+      storm:  { label: '뇌우',      day: '⛈️', night: '⛈️', bg: 'from-slate-600 to-violet-900',  nightBg: 'from-slate-900 to-violet-950' },
+    };
+    const SEVERITY = { clear: 0, partly: 1, cloudy: 2, rain: 3, snow: 4, storm: 5 };
+    const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+    const DIRS = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
+
+    // ========================================
+    // 🌐 OpenWeather API (키는 config.js ← .env 에서 생성)
+    // ========================================
+    const API_KEY = window.OPENWEATHER_API_KEY;
+    const API_BASE = 'https://api.openweathermap.org/data/2.5';
+
+    async function owm(endpoint, params) {
+      if (!API_KEY) throw new Error('API 키가 없어요. 날씨-앱 폴더에서 "node make-config.js"를 실행해 주세요.');
+      const qs = new URLSearchParams({ ...params, appid: API_KEY, units: 'metric', lang: 'kr' });
+      let res;
+      try { res = await fetch(`${API_BASE}/${endpoint}?${qs}`); }
+      catch { throw new Error('네트워크 연결을 확인해 주세요.'); }
+      if (res.status === 401) throw new Error('API 키가 유효하지 않아요. .env 확인 후 make-config.js를 다시 실행해 주세요.');
+      if (res.status === 429) throw new Error('API 호출 한도를 넘었어요. 잠시 후 다시 시도해 주세요.');
+      if (!res.ok) throw new Error(`날씨 정보를 불러오지 못했어요 (${res.status})`);
+      return res.json();
+    }
+
+    // OpenWeather 날씨 코드 → 앱의 상태 키
+    function toCond(id) {
+      if (id >= 200 && id < 300) return 'storm';
+      if (id >= 300 && id < 600) return 'rain';
+      if (id >= 600 && id < 700) return 'snow';
+      if (id === 800) return 'clear';
+      if (id === 801 || id === 802) return 'partly';
+      return 'cloudy'; // 803·804 흐림, 7xx 안개·박무 등
+    }
+
+    // 도시 현지 시각(UTC + timezone 초)을 Date로 — getUTC* 로 읽어요
+    const localDate = (unix, tz) => new Date((unix + tz) * 1000);
+    const hhmm = (unix, tz) => {
+      const d = localDate(unix, tz);
+      return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+    };
+
+    function parseCurrent(w) {
+      return {
+        temp: Math.round(w.main.temp),
+        cond: toCond(w.weather[0].id),
+        desc: w.weather[0].description,
+        isNight: w.weather[0].icon.endsWith('n'),
+      };
+    }
+
+    // 상세 페이지: 현재 + 5일/3시간 예보 + 대기질
+    async function fetchWeather(cityId) {
+      const city = CITIES.find((c) => c.id === cityId);
+      if (!city) throw new Error('도시를 찾을 수 없어요');
+      const at = { lat: city.lat, lon: city.lon };
+      const [w, fc, air] = await Promise.all([
+        owm('weather', at),
+        owm('forecast', at),
+        owm('air_pollution', at).catch(() => null), // 대기질은 실패해도 나머지는 표시
+      ]);
+      const tz = w.timezone;
+      const now = parseCurrent(w);
+
+      // 시간별: 지금 + 3시간 간격 8개(24시간)
+      const hourly = [
+        { hour: localDate(w.dt, tz).getUTCHours(), temp: now.temp, cond: now.cond, pop: 0, isNight: now.isNight, now: true },
+        ...fc.list.slice(0, 8).map((x) => ({
+          hour: localDate(x.dt, tz).getUTCHours(),
+          temp: Math.round(x.main.temp),
+          cond: toCond(x.weather[0].id),
+          pop: Math.round((x.pop || 0) * 100),
+          isNight: x.sys.pod === 'n',
+        })),
+      ];
+
+      // 일별: 3시간 예보를 현지 날짜별로 묶어 최저/최고·대표 날씨 계산
+      const days = new Map();
+      const todayKey = localDate(w.dt, tz).toISOString().slice(0, 10);
+      days.set(todayKey, { temps: [w.main.temp], conds: [now.cond], pops: [0] });
+      for (const x of fc.list) {
+        const key = localDate(x.dt, tz).toISOString().slice(0, 10);
+        if (!days.has(key)) days.set(key, { temps: [], conds: [], pops: [] });
+        const g = days.get(key);
+        g.temps.push(x.main.temp);
+        g.conds.push(toCond(x.weather[0].id));
+        g.pops.push(Math.round((x.pop || 0) * 100));
+      }
+      const daily = [...days.entries()]
+        .filter(([, g]) => g.temps.length >= 2)
+        .slice(0, 6)
+        .map(([key, g]) => {
+          const date = new Date(`${key}T00:00:00Z`);
+          const offset = Math.round((date - new Date(`${todayKey}T00:00:00Z`)) / 86400000);
+          const counts = {};
+          g.conds.forEach((c) => (counts[c] = (counts[c] || 0) + 1));
+          // 비·눈·뇌우가 2번 이상 예보되면 그날의 대표 날씨로, 아니면 가장 잦은 날씨
+          const wet = ['storm', 'snow', 'rain'].filter((c) => (counts[c] || 0) >= 2);
+          const cond = wet[0] || Object.keys(counts).sort((a, b) => counts[b] - counts[a] || SEVERITY[b] - SEVERITY[a])[0];
+          return {
+            date,
+            label: offset === 0 ? '오늘' : offset === 1 ? '내일' : `${WEEKDAYS[date.getUTCDay()]}요일`,
+            min: Math.round(Math.min(...g.temps)),
+            max: Math.round(Math.max(...g.temps)),
+            cond,
+            pop: Math.max(...g.pops),
+          };
+        });
+
+      const comp = air?.list?.[0]?.components;
+      return {
+        city,
+        updatedAt: new Date(w.dt * 1000),
+        current: {
+          ...now,
+          feels: Math.round(w.main.feels_like),
+          humidity: w.main.humidity,
+          wind: +w.wind.speed.toFixed(1),
+          windDir: DIRS[Math.round((w.wind.deg || 0) / 45) % 8],
+          clouds: w.clouds?.all ?? 0,
+          rain1h: w.rain?.['1h'] ?? w.snow?.['1h'] ?? 0,
+          pm10: comp ? Math.round(comp.pm10) : null,
+          pm25: comp ? Math.round(comp.pm2_5) : null,
+          visibility: +((w.visibility ?? 10000) / 1000).toFixed(1),
+          pressure: w.main.pressure,
+          sunrise: hhmm(w.sys.sunrise, tz),
+          sunset: hhmm(w.sys.sunset, tz),
+        },
+        hourly,
+        daily,
+      };
+    }
+
+    // 도시 목록: 각 도시 현재 날씨만
+    async function fetchSummary(city) {
+      const w = await owm('weather', { lat: city.lat, lon: city.lon });
+      return {
+        city,
+        current: parseCurrent(w),
+        feels: Math.round(w.main.feels_like),
+      };
+    }
+
+    // ========================================
+    // 🛠️ 유틸
+    // ========================================
+    const toUnit = (c, unit) => (unit === 'F' ? Math.round(c * 9 / 5 + 32) : c);
+    const condIcon = (cond, night) => (night ? CONDITIONS[cond].night : CONDITIONS[cond].day);
+    const dustLevel = (v, type) => {
+      if (v == null) return { label: '—', color: 'text-white/60' };
+      const [g, n, b] = type === 'pm10' ? [30, 80, 150] : [15, 35, 75];
+      if (v <= g) return { label: '좋음', color: 'text-sky-300' };
+      if (v <= n) return { label: '보통', color: 'text-emerald-300' };
+      if (v <= b) return { label: '나쁨', color: 'text-amber-300' };
+      return { label: '매우 나쁨', color: 'text-rose-300' };
+    };
+
+    // ========================================
+    // 🌐 전역 설정 (단위 · 즐겨찾기) — Context + localStorage
+    // ========================================
+    const SettingsContext = createContext(null);
+    const LS_KEY = 'weather-demo:settings'; // 기존 즐겨찾기 유지를 위해 키 이름 그대로
+
+    function SettingsProvider({ children }) {
+      const [settings, setSettings] = useState(() => {
+        try { return { unit: 'C', favorites: ['seoul', 'busan', 'jeju'], ...JSON.parse(localStorage.getItem(LS_KEY)) }; }
+        catch { return { unit: 'C', favorites: ['seoul', 'busan', 'jeju'] }; }
+      });
+      useEffect(() => { localStorage.setItem(LS_KEY, JSON.stringify(settings)); }, [settings]);
+      const toggleUnit = () => setSettings((s) => ({ ...s, unit: s.unit === 'C' ? 'F' : 'C' }));
+      const toggleFav = (id) => setSettings((s) => ({
+        ...s, favorites: s.favorites.includes(id) ? s.favorites.filter((f) => f !== id) : [...s.favorites, id],
+      }));
+      return <SettingsContext.Provider value={{ ...settings, toggleUnit, toggleFav }}>{children}</SettingsContext.Provider>;
+    }
+    const useSettings = () => useContext(SettingsContext);
+
+    function useWeather(cityId) {
+      const [state, setState] = useState({ data: null, loading: true, error: null });
+      const [nonce, setNonce] = useState(0);
+      useEffect(() => {
+        let alive = true;
+        setState((s) => ({ ...s, loading: true, error: null }));
+        fetchWeather(cityId)
+          .then((data) => alive && setState({ data, loading: false, error: null }))
+          .catch((error) => alive && setState({ data: null, loading: false, error }));
+        return () => { alive = false; };
+      }, [cityId, nonce]);
+      return { ...state, refresh: () => setNonce((n) => n + 1) };
+    }
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    function Button({ variant = 'primary', size = 'md', disabled, onClick, className = '', children, ...rest }) {
+      const variants = {
+        primary: 'bg-white text-slate-900 hover:bg-white/90',
+        secondary: 'bg-white/15 text-white hover:bg-white/25 border border-white/20',
+        danger: 'bg-rose-500 text-white hover:bg-rose-600',
+        ghost: 'text-white/80 hover:bg-white/10',
+      };
+      const sizes = { sm: 'px-2.5 py-1.5 text-xs', md: 'px-3.5 py-2 text-sm', lg: 'px-5 py-3 text-base' };
+      return (
+        <button type="button" disabled={disabled} onClick={onClick}
+          className={`inline-flex items-center justify-center gap-1.5 rounded-full font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-50 ${variants[variant]} ${sizes[size]} ${className}`}
+          {...rest}>{children}</button>
+      );
+    }
+
+    function Input({ type = 'text', label, value, onChange, placeholder, error, disabled, className = '', ...rest }) {
+      return (
+        <div className={className}>
+          {label && <label className="block text-sm text-white/70 mb-1">{label}</label>}
+          <input type={type} value={value} onChange={onChange} placeholder={placeholder} disabled={disabled} aria-label={label || placeholder}
+            className="w-full rounded-xl bg-white/15 border border-white/20 px-4 py-2.5 text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/60"
+            {...rest} />
+          {error && <p className="mt-1 text-xs text-rose-200" role="alert">{error}</p>}
+        </div>
+      );
+    }
+
+    function Card({ className = '', title, icon, children }) {
+      return (
+        <section className={`rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-4 sm:p-5 text-white ${className}`}>
+          {title && <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60 mb-3 flex items-center gap-1.5"><span aria-hidden="true">{icon}</span>{title}</h2>}
+          {children}
+        </section>
+      );
+    }
+
+    function Spinner() {
+      return (
+        <div className="flex flex-col items-center justify-center py-32 text-white/80" role="status">
+          <div className="h-10 w-10 rounded-full border-4 border-white/30 border-t-white animate-spin" />
+          <p className="mt-3 text-sm">날씨 정보를 불러오는 중…</p>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 🔀 Router Components
+    // ========================================
+    const RouterContext = createContext({ path: '/' });
+    const getPath = () => window.location.hash.replace(/^#/, '') || '/';
+
+    function Router({ children }) {
+      const [path, setPath] = useState(getPath());
+      useEffect(() => {
+        const on = () => { setPath(getPath()); window.scrollTo(0, 0); };
+        window.addEventListener('hashchange', on);
+        return () => window.removeEventListener('hashchange', on);
+      }, []);
+      return <RouterContext.Provider value={{ path }}>{children}</RouterContext.Provider>;
+    }
+    const useRouter = () => useContext(RouterContext);
+
+    function matchRoute(pattern, path) {
+      const p = pattern.split('/').filter(Boolean), s = path.split('/').filter(Boolean);
+      if (p.length !== s.length) return null;
+      const params = {};
+      for (let i = 0; i < p.length; i++) {
+        if (p[i].startsWith(':')) params[p[i].slice(1)] = decodeURIComponent(s[i]);
+        else if (p[i] !== s[i]) return null;
+      }
+      return params;
+    }
+
+    const ParamsContext = createContext({});
+    const useParams = () => useContext(ParamsContext);
+    function Route() { return null; }
+    function Routes({ children, fallback }) {
+      const { path } = useRouter();
+      for (const child of React.Children.toArray(children)) {
+        const params = matchRoute(child.props.path, path);
+        if (params) return <ParamsContext.Provider value={params}>{child.props.element}</ParamsContext.Provider>;
+      }
+      return fallback || null;
+    }
+    function Link({ to, className = '', children, ...rest }) {
+      return <a href={`#${to}`} className={className} {...rest}>{children}</a>;
+    }
+
+    // ========================================
+    // 🧩 Layout Components
+    // ========================================
+    function Header() {
+      const { unit, toggleUnit } = useSettings();
+      const { path } = useRouter();
+      return (
+        <header className="max-w-5xl mx-auto px-4 pt-4 flex items-center justify-between text-white">
+          <Link to="/" className="font-extrabold text-lg flex items-center gap-1.5">⛅ 오늘 날씨</Link>
+          <nav className="flex items-center gap-1.5" aria-label="메뉴">
+            <Link to="/cities" aria-current={path === '/cities' ? 'page' : undefined}
+              className={`rounded-full px-3.5 py-2 text-sm font-medium ${path === '/cities' ? 'bg-white text-slate-900' : 'bg-white/15 hover:bg-white/25'}`}>🔍 도시</Link>
+            <Button variant="secondary" onClick={toggleUnit} aria-label="온도 단위 전환">°{unit}</Button>
+          </nav>
+        </header>
+      );
+    }
+
+    function Background({ cond = 'clear', night = false, children }) {
+      const c = CONDITIONS[cond];
+      return <div className={`min-h-screen bg-gradient-to-b ${night ? c.nightBg : c.bg} transition-colors duration-700`}>{children}</div>;
+    }
+
+    // ========================================
+    // 📄 Page Components
+    // ========================================
+
+    // ---------- 날씨 상세 ----------
+    function WeatherPage({ cityId }) {
+      const { data, loading, error, refresh } = useWeather(cityId);
+      const { unit, favorites, toggleFav } = useSettings();
+      const t = (c) => `${toUnit(c, unit)}°`;
+
+      if (error) return (
+        <Background cond="cloudy"><Header />
+          <div className="text-center text-white py-32">
+            <div className="text-5xl">🧭</div>
+            <p className="mt-3 font-semibold px-4">{error.message}</p>
+            <div className="mt-4 flex items-center justify-center gap-3">
+              <Button variant="secondary" onClick={refresh}>다시 시도</Button>
+              <Link to="/cities" className="underline">도시 목록으로</Link>
+            </div>
+          </div>
+        </Background>
+      );
+      if (!data) return <Background><Header /><Spinner /></Background>;
+
+      const { current: cur, hourly, daily, city } = data;
+      const isFav = favorites.includes(city.id);
+      const pm10 = dustLevel(cur.pm10, 'pm10'), pm25 = dustLevel(cur.pm25, 'pm25');
+      const descText = cur.desc && cur.desc !== CONDITIONS[cur.cond].label ? cur.desc : CONDITIONS[cur.cond].label;
+      const weekMin = Math.min(...daily.map((d) => d.min)), weekMax = Math.max(...daily.map((d) => d.max));
+
+      return (
+        <Background cond={cur.cond} night={cur.isNight}>
+          <Header />
+          <main className={`max-w-5xl mx-auto px-4 pb-12 transition-opacity ${loading ? 'opacity-60' : ''}`}>
+            {/* 현재 날씨 */}
+            <section className="text-center text-white pt-8 pb-6 fade-up" key={city.id}>
+              <div className="flex items-center justify-center gap-2">
+                <h1 className="text-3xl font-bold">{city.name}</h1>
+                <button onClick={() => toggleFav(city.id)} aria-pressed={isFav} aria-label={isFav ? '즐겨찾기 해제' : '즐겨찾기 추가'}
+                  className="text-2xl hover:scale-110 transition">{isFav ? '⭐' : '☆'}</button>
+              </div>
+              <p className="text-white/70 text-sm">{city.region}</p>
+              <div className="text-8xl mt-4 floaty" aria-hidden="true">{condIcon(cur.cond, cur.isNight)}</div>
+              <div className="text-7xl sm:text-8xl font-thin tracking-tight mt-2">{t(cur.temp)}</div>
+              <p className="text-xl mt-1">{descText}</p>
+              <p className="text-white/80 mt-1">24시간 최고 {t(Math.max(...hourly.map((h) => h.temp)))} · 최저 {t(Math.min(...hourly.map((h) => h.temp)))} · 체감 {t(cur.feels)}</p>
+              <div className="mt-3 flex items-center justify-center gap-2 text-xs text-white/60">
+                <span>OpenWeather · {data.updatedAt.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} 기준</span>
+                <Button size="sm" variant="ghost" onClick={refresh} disabled={loading} aria-label="새로고침">{loading ? '⏳' : '↻'}</Button>
+              </div>
+            </section>
+
+            <div className="grid lg:grid-cols-3 gap-4">
+              <div className="lg:col-span-2 space-y-4 min-w-0">
+                {/* 시간별 */}
+                <Card title="시간별 예보" icon="🕒" className="min-w-0">
+                  <HourlyChart hourly={hourly} unit={unit} />
+                </Card>
+
+                {/* 상세 */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <Detail icon="💧" label="습도" value={`${cur.humidity}%`} sub={cur.humidity > 70 ? '눅눅해요' : cur.humidity < 40 ? '건조해요' : '쾌적해요'} />
+                  <Detail icon="🌬️" label="바람" value={`${cur.wind}m/s`} sub={`${cur.windDir}풍`} />
+                  <Detail icon="☁️" label="구름" value={`${cur.clouds}%`} sub={cur.rain1h ? `최근 1시간 ${cur.rain1h}mm` : "강수 없음"} />
+                  <Detail icon="😷" label="미세먼지" value={<span className={pm10.color}>{pm10.label}</span>} sub={cur.pm10 == null ? '정보 없음' : `PM10 ${cur.pm10}㎍/㎥`} />
+                  <Detail icon="🌫️" label="초미세먼지" value={<span className={pm25.color}>{pm25.label}</span>} sub={cur.pm25 == null ? '정보 없음' : `PM2.5 ${cur.pm25}㎍/㎥`} />
+                  <Detail icon="👁️" label="가시거리" value={`${cur.visibility}km`} sub={`기압 ${cur.pressure}hPa`} />
+                </div>
+
+                <Card title="일출 · 일몰" icon="🌅">
+                  <div className="flex justify-around text-center">
+                    <div><div className="text-3xl" aria-hidden="true">🌄</div><div className="text-lg font-semibold mt-1">{cur.sunrise}</div><div className="text-xs text-white/60">일출</div></div>
+                    <div><div className="text-3xl" aria-hidden="true">🌇</div><div className="text-lg font-semibold mt-1">{cur.sunset}</div><div className="text-xs text-white/60">일몰</div></div>
+                  </div>
+                </Card>
+              </div>
+
+              {/* 주간 */}
+              <Card title={`${daily.length}일 예보`} icon="📅" className="h-fit">
+                <ul className="divide-y divide-white/10">
+                  {daily.map((d) => {
+                    const left = ((d.min - weekMin) / (weekMax - weekMin || 1)) * 100;
+                    const width = ((d.max - d.min) / (weekMax - weekMin || 1)) * 100;
+                    return (
+                      <li key={d.label} className="flex items-center gap-2 py-2.5 text-sm">
+                        <span className="w-12 font-medium">{d.label}</span>
+                        <span className="w-8 text-xl text-center" title={CONDITIONS[d.cond].label}>{condIcon(d.cond, false)}</span>
+                        <span className="w-9 text-xs text-sky-200 text-right">{d.pop >= 30 ? `${d.pop}%` : ''}</span>
+                        <span className="w-9 text-right text-white/60 tabular-nums">{t(d.min)}</span>
+                        <div className="flex-1 h-1.5 rounded-full bg-white/15 relative mx-1">
+                          <div className="absolute h-full rounded-full bg-gradient-to-r from-sky-300 to-amber-300" style={{ left: `${left}%`, width: `${Math.max(width, 6)}%` }} />
+                        </div>
+                        <span className="w-9 tabular-nums">{t(d.max)}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Card>
+            </div>
+          </main>
+        </Background>
+      );
+    }
+
+    function Detail({ icon, label, value, sub }) {
+      return (
+        <Card className="!p-4">
+          <div className="text-xs text-white/60 flex items-center gap-1"><span aria-hidden="true">{icon}</span>{label}</div>
+          <div className="text-2xl font-semibold mt-1">{value}</div>
+          <div className="text-xs text-white/60 mt-0.5">{sub}</div>
+        </Card>
+      );
+    }
+
+    // 시간별 예보 — 가로 스크롤 + SVG 온도 곡선
+    function HourlyChart({ hourly, unit }) {
+      const COL = 56, H = 70;
+      const temps = hourly.map((h) => toUnit(h.temp, unit));
+      const min = Math.min(...temps), max = Math.max(...temps);
+      const y = (v) => 10 + (1 - (v - min) / (max - min || 1)) * (H - 20);
+      const points = temps.map((v, i) => [i * COL + COL / 2, y(v)]);
+      const d = points.map(([px, py], i) => `${i ? 'L' : 'M'}${px},${py}`).join(' ');
+      const width = COL * hourly.length;
+      return (
+        <div className="overflow-x-auto no-scrollbar -mx-1" tabIndex={0} aria-label="시간별 예보, 좌우로 스크롤">
+          <div style={{ width }} className="px-1">
+            <div className="flex">
+              {hourly.map((h, i) => (
+                <div key={i} style={{ width: COL }} className="text-center shrink-0">
+                  <div className="text-xs text-white/70">{h.now ? '지금' : `${h.hour}시`}</div>
+                  <div className="text-2xl my-1" title={CONDITIONS[h.cond].label}>{condIcon(h.cond, h.isNight)}</div>
+                  <div className="text-[11px] text-sky-200 h-4">{h.pop >= 30 ? `${h.pop}%` : ''}</div>
+                </div>
+              ))}
+            </div>
+            <svg width={width} height={H + 18} aria-hidden="true">
+              <defs>
+                <linearGradient id="tempFill" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stopColor="white" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="white" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path d={`${d} L${points.at(-1)[0]},${H} L${points[0][0]},${H} Z`} fill="url(#tempFill)" />
+              <path d={d} fill="none" stroke="white" strokeWidth="2" strokeLinejoin="round" />
+              {points.map(([px, py], i) => (
+                <g key={i}>
+                  <circle cx={px} cy={py} r="3" fill="white" />
+                  <text x={px} y={py - 8} textAnchor="middle" fontSize="12" fill="white" fontWeight="600">{temps[i]}°</text>
+                </g>
+              ))}
+            </svg>
+          </div>
+        </div>
+      );
+    }
+
+    // ---------- 도시 목록 ----------
+    function CitiesPage() {
+      const [q, setQ] = useState('');
+      const { favorites, unit } = useSettings();
+      const [summaries, setSummaries] = useState(null);
+      const [error, setError] = useState(null);
+      useEffect(() => {
+        let alive = true;
+        Promise.all(CITIES.map(fetchSummary))
+          .then((list) => alive && setSummaries(list))
+          .catch((e) => alive && setError(e));
+        return () => { alive = false; };
+      }, []);
+
+      if (error) return (
+        <Background cond="cloudy"><Header />
+          <div className="text-center text-white py-32 px-4">
+            <div className="text-5xl">🧭</div>
+            <p className="mt-3 font-semibold">{error.message}</p>
+          </div>
+        </Background>
+      );
+      if (!summaries) return <Background cond="clear" night><Header /><Spinner /></Background>;
+
+      const filtered = summaries.filter(({ city }) => (city.name + city.region).includes(q.trim()));
+      const favList = filtered.filter((w) => favorites.includes(w.city.id));
+      const others = filtered.filter((w) => !favorites.includes(w.city.id));
+
+      return (
+        <Background cond="clear" night>
+          <Header />
+          <main className="max-w-5xl mx-auto px-4 pb-12 pt-6 fade-up">
+            <h1 className="text-2xl font-bold text-white mb-4">도시 선택</h1>
+            <Input placeholder="도시 이름 검색 (예: 부산, 강원)" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+
+            {filtered.length === 0 && (
+              <div className="text-center text-white/70 py-20">
+                <div className="text-5xl">🔍</div>
+                <p className="mt-3">"{q}"에 해당하는 도시가 없어요</p>
+                <p className="text-sm text-white/50">국내 10개 도시를 지원해요.</p>
+              </div>
+            )}
+
+            {favList.length > 0 && <CityGrid title="⭐ 즐겨찾기" list={favList} unit={unit} />}
+            {others.length > 0 && <CityGrid title="전체 도시" list={others} unit={unit} />}
+          </main>
+        </Background>
+      );
+    }
+
+    function CityGrid({ title, list, unit }) {
+      return (
+        <>
+          <h2 className="text-sm font-semibold text-white/60 mt-6 mb-2">{title}</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {list.map(({ city, current, feels }) => (
+              <Link key={city.id} to={`/city/${city.id}`}
+                className={`rounded-2xl p-4 text-white bg-gradient-to-br ${current.isNight ? CONDITIONS[current.cond].nightBg : CONDITIONS[current.cond].bg} border border-white/15 hover:scale-[1.02] hover:shadow-xl transition flex items-center justify-between`}>
+                <div>
+                  <div className="font-bold text-lg">{city.name}</div>
+                  <div className="text-xs text-white/70">{city.region}</div>
+                  <div className="text-sm mt-2">{CONDITIONS[current.cond].label}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-3xl" aria-hidden="true">{condIcon(current.cond, current.isNight)}</div>
+                  <div className="text-3xl font-light">{toUnit(current.temp, unit)}°</div>
+                  <div className="text-xs text-white/70">체감 {toUnit(feels, unit)}°</div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </>
+      );
+    }
+
+    function HomePage() {
+      const { favorites } = useSettings();
+      return <WeatherPage cityId={favorites[0] || 'seoul'} />;
+    }
+
+    function CityPage() {
+      const { id } = useParams();
+      return <WeatherPage cityId={id} />;
+    }
+
+    function NotFound() {
+      return (
+        <Background cond="cloudy"><Header />
+          <div className="text-center text-white py-32">
+            <div className="text-5xl">🌫️</div>
+            <p className="mt-3 font-semibold">페이지를 찾을 수 없어요</p>
+            <Link to="/" className="mt-4 inline-block underline">홈으로</Link>
+          </div>
+        </Background>
+      );
+    }
+
+    // ========================================
+    // 🚀 App Component
+    // ========================================
+    function App() {
+      return (
+        <SettingsProvider>
+          <Router>
+            <Routes fallback={<NotFound />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/cities" element={<CitiesPage />} />
+              <Route path="/city/:id" element={<CityPage />} />
+            </Routes>
+          </Router>
+        </SettingsProvider>
+      );
+    }
+
+    // ========================================
+    // Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
