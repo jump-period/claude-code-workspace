@@ -20,6 +20,15 @@
       "port": 5179
     },
     {
+      "name": "weather-server",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "require('./날씨-앱/server.js').listen(5182,()=>console.log('weather-server on 5182'))"
+      ],
+      "port": 5182
+    },
+    {
       "name": "clay-app",
       "runtimeExecutable": "node",
       "runtimeArgs": [

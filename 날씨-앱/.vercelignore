@@ -1,0 +1,7 @@
+# 배포에는 아래 파일만 올린다 (.env, .env.local, config.js 등 키가 든 파일 제외)
+/*
+!index.html
+!server.js
+!package.json
+!package-lock.json
+!vercel.json

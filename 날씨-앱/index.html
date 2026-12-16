@@ -8,8 +8,6 @@
   <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
   <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
-  <!-- .env 에서 생성: node make-config.js -->
-  <script src="config.js"></script>
   <style>
     @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
     .fade-up { animation: fadeUp .35s ease-out both; }
@@ -57,21 +55,18 @@
     const DIRS = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
 
     // ========================================
-    // 🌐 OpenWeather API (키는 config.js ← .env 에서 생성)
+    // 🌐 OpenWeather API — server.js 의 /api/weather 프록시를 거쳐요 (키는 서버에만 있음)
     // ========================================
-    const API_KEY = window.OPENWEATHER_API_KEY;
-    const API_BASE = 'https://api.openweathermap.org/data/2.5';
-
     async function owm(endpoint, params) {
-      if (!API_KEY) throw new Error('API 키가 없어요. 날씨-앱 폴더에서 "node make-config.js"를 실행해 주세요.');
-      const qs = new URLSearchParams({ ...params, appid: API_KEY, units: 'metric', lang: 'kr' });
+      const qs = new URLSearchParams(params);
       let res;
-      try { res = await fetch(`${API_BASE}/${endpoint}?${qs}`); }
+      try { res = await fetch(`/api/weather/${endpoint}?${qs}`); }
       catch { throw new Error('네트워크 연결을 확인해 주세요.'); }
-      if (res.status === 401) throw new Error('API 키가 유효하지 않아요. .env 확인 후 make-config.js를 다시 실행해 주세요.');
-      if (res.status === 429) throw new Error('API 호출 한도를 넘었어요. 잠시 후 다시 시도해 주세요.');
-      if (!res.ok) throw new Error(`날씨 정보를 불러오지 못했어요 (${res.status})`);
-      return res.json();
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body || !body.success) {
+        throw new Error((body && body.message) || `날씨 정보를 불러오지 못했어요 (${res.status})`);
+      }
+      return body.data;
     }
 
     // OpenWeather 날씨 코드 → 앱의 상태 키

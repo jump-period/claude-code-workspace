@@ -1,2 +1,7 @@
 # .env 에서 생성되는 API 키 파일
 config.js
+
+.vercel
+.env*
+
+node_modules
